@@ -18,7 +18,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import HPPrinterConfigEntry, HPPrinterDataUpdateCoordinator
-from .entity import printer_device_info
+from .entity import printer_device_fields
 from .helpers import printer_ssl_context
 
 _LOGGER = logging.getLogger(__name__)
@@ -70,7 +70,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HPPrinterConfigEntry) ->
     # Naming it by identifier (`via_device`) is deprecated from Home
     # Assistant 2026.11 and stops working in 2027.8.
     printer = dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, **printer_device_info(coordinator)
+        config_entry_id=entry.entry_id, **printer_device_fields(coordinator)
     )
     coordinator.printer_device_id = printer.id
 

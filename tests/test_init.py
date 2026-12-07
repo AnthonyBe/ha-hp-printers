@@ -157,18 +157,34 @@ async def test_sub_devices_link_to_the_printer_device(
     assert calls, "expected setup to register devices"
     assert all("via_device" not in kwargs for kwargs in calls)
 
-    printer = device_registry.async_get_device(identifiers={(DOMAIN, TEST_SERIAL)})
-    assert printer is not None
+    devices = dr.async_entries_for_config_entry(device_registry, entry.entry_id)
+    printer = next(
+        device for device in devices if (DOMAIN, TEST_SERIAL) in device.identifiers
+    )
     assert printer.name == entry.title
     assert printer.via_device_id is None
 
-    children = [
-        device
-        for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id)
-        if device.id != printer.id
-    ]
+    children = [device for device in devices if device.id != printer.id]
     assert children, "expected scanner, copier or cartridge sub-devices"
     assert all(device.via_device_id == printer.id for device in children)
+
+
+async def test_setup_logs_no_deprecation_warnings(
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    mock_config_entry,
+    mock_ledm_client,
+    caplog,
+):
+    """Setting up registers devices without any deprecated device registry use.
+
+    Home Assistant 2026.12 made `DeviceInfo` a dataclass and logs a warning
+    when an integration unpacks it or reads it like a mapping. On the pinned
+    version nothing is reported either way, so this guards current releases.
+    """
+    await setup_integration(hass, mock_config_entry)
+
+    assert "Detected that custom integration 'hp_printers'" not in caplog.text
 
 
 async def test_unique_id_is_serial(

@@ -34,6 +34,7 @@ from custom_components.hp_printers.sensor import (
     async_setup_entry as sensor_setup_entry,
 )
 
+from . import device_info_value
 from .fakes import (
     FakeCoordinator,
     make_consumable,
@@ -515,9 +516,9 @@ def test_sub_devices_name_the_printer_by_device_id() -> None:
 
     for entity in (scanner, cartridge, cartridge_status):
         device_info = entity.device_info
-        assert device_info["via_device_id"] == "printer-device-id"
-        assert "via_device" not in device_info
+        assert device_info_value(device_info, "via_device_id") == "printer-device-id"
+        assert device_info_value(device_info, "via_device") is None
 
     # The printer is the top of the tree and links to nothing.
-    assert "via_device_id" not in printer.device_info
-    assert "via_device" not in printer.device_info
+    assert device_info_value(printer.device_info, "via_device_id") is None
+    assert device_info_value(printer.device_info, "via_device") is None

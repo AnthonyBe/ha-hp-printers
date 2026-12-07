@@ -1,5 +1,7 @@
 """Base entities for the HP Printers integration."""
 
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -14,24 +16,34 @@ def printer_serial(coordinator: HPPrinterDataUpdateCoordinator) -> str:
     return coordinator.product_info.serial_number or coordinator.config_entry.entry_id
 
 
-def printer_device_info(coordinator: HPPrinterDataUpdateCoordinator) -> DeviceInfo:
-    """Return the device info of the printer itself.
+def printer_device_fields(
+    coordinator: HPPrinterDataUpdateCoordinator,
+) -> dict[str, Any]:
+    """Return the printer's device registry fields as a plain dict.
 
-    Setup registers the printer from this before any entity is added, so the
+    Setup registers the printer from these before any entity is added, so the
     scanner, copier and cartridge sub-devices can point at it by device id.
+    They stay a plain dict because Home Assistant 2026.12 made `DeviceInfo` a
+    dataclass and deprecated unpacking it, while 2026.8 still has a TypedDict:
+    a dict works as keyword arguments to `async_get_or_create` on both.
     """
     info = coordinator.product_info
-    return DeviceInfo(
-        identifiers={(DOMAIN, printer_serial(coordinator))},
-        configuration_url=coordinator.client.base_url,
-        manufacturer=MANUFACTURER,
-        model=info.make_and_model,
-        model_id=info.product_number,
-        serial_number=info.serial_number,
-        name=coordinator.config_entry.title,
+    return {
+        "identifiers": {(DOMAIN, printer_serial(coordinator))},
+        "configuration_url": coordinator.client.base_url,
+        "manufacturer": MANUFACTURER,
+        "model": info.make_and_model,
+        "model_id": info.product_number,
+        "serial_number": info.serial_number,
+        "name": coordinator.config_entry.title,
         # The firmware build date is the only version marker LEDM exposes.
-        sw_version=info.firmware_date,
-    )
+        "sw_version": info.firmware_date,
+    }
+
+
+def printer_device_info(coordinator: HPPrinterDataUpdateCoordinator) -> DeviceInfo:
+    """Return the device info of the printer itself."""
+    return DeviceInfo(**printer_device_fields(coordinator))
 
 
 class HPPrinterEntity(CoordinatorEntity[HPPrinterDataUpdateCoordinator]):
